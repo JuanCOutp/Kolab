@@ -13,7 +13,7 @@
 
     <groupId>com.kolab</groupId>
     <artifactId>kolab</artifactId>
-    <version>0.3.2</version>
+    <version>0.4.0</version>
     <name>KOLAB</name>
     <description>Plataforma de servicios y ensenanza con precio propuesto por el cliente</description>
 
