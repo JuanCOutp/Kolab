@@ -10,6 +10,9 @@ Está publicado en Azure: https://kolab-g4-fwhfebbqgdaphca3.chilecentral-01.azur
 panel del administrador entra por `/admin/login`). Fuera de las demostraciones queda en el plan
 gratuito y la primera carga puede tardar.
 
+Versión actual: 0.4.0, la de la entrega final (detalle en el [registro de cambios](CHANGELOG.md)). Tiene
+225 pruebas automáticas que corren en cada Pull Request.
+
 ## Documentación
 
 - [Guía de uso](docs/GUIA-DE-USO.md): cómo se usa KOLAB pantalla por pantalla, también el panel del
@@ -44,13 +47,21 @@ Una solicitud con las ofertas que recibió:
 
 ![Solicitud y ofertas](docs/capturas/solicitud-y-ofertas.jpg)
 
-Perfil público de quien ofrece:
+El perfil, con la calificación y lo que dicen de la persona:
 
-![Perfil público](docs/capturas/perfil.jpg)
+![Perfil](docs/capturas/perfil.jpg)
 
 Mi resumen, de alguien que pide y también ofrece:
 
 ![Mi resumen](docs/capturas/mi-resumen.jpg)
+
+El panel del administrador, con las cifras del mes y de los últimos seis meses:
+
+![Panel del administrador](docs/capturas/panel.jpg)
+
+Monitoreo, en el mismo panel: la aplicación, la base y el servidor:
+
+![Monitoreo](docs/capturas/monitoreo.jpg)
 
 ## Requisitos
 
@@ -139,16 +150,20 @@ La primera vez encontró 121 avisos:
 - 47 de rutas públicas (`SPRING_ENDPOINT`): solo informan qué rutas atiende cada controlador. Quién
   puede entrar a cada una lo decide `SecurityConfig` y lo prueba `SeguridadTest`.
 
-Esos dos quedan excluidos en `spotbugs-exclude.xml`, cada uno con su razón. Quedan 64, ninguno de
-seguridad:
+Esos dos quedan excluidos en `spotbugs-exclude.xml`, cada uno con su razón. En la versión 0.4.0 quedan
+75, y ninguno se puede aprovechar desde afuera:
 
-- 56 de objetos que se pueden modificar desde afuera (`EI_EXPOSE_REP` y `EI_EXPOSE_REP2`): las
+- 63 de objetos que se pueden modificar desde afuera (`EI_EXPOSE_REP` y `EI_EXPOSE_REP2`): las
   entidades y los registros reciben y devuelven listas y fechas sin copiarlas. Es un aviso de diseño;
   ningún dato de la persona llega a esos objetos sin pasar por los formularios.
-- 8 de estilo: `toLowerCase` sin indicar el idioma, un `SecureRandom` que se crea para usarlo una
-  sola vez (sigue siendo seguro; el aviso es de rendimiento), un
-  posible nulo en `MensajeController`, una excepción en el constructor de `Fotos` y dos de
-  `UsuarioAutenticado` (`equals` y `serialVersionUID`).
+- 2 de manejo de Unicode (`IMPROPER_UNICODE`) en `HistorialServiceImpl`: pasa a minúsculas lo que busca
+  el administrador para encontrarlo sin importar mayúsculas. Solo filtra lo que se muestra, no decide
+  ningún permiso.
+- 10 de estilo: `toLowerCase` sin indicar el idioma (3), un `SecureRandom` que se crea para usarlo una
+  sola vez (sigue siendo seguro; el aviso es de rendimiento), un posible nulo en `MensajeController`,
+  una excepción en el constructor de `Fotos`, dos de `UsuarioAutenticado` (`equals` y
+  `serialVersionUID`), la ruta `/` con la que `MonitoreoServiceImpl` lee el disco del servidor y el
+  `throws Exception` de `ManejoDeErrores`, que le devuelve a Spring los errores que él sabe responder.
 
 ## Stack
 
