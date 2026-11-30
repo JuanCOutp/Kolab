@@ -6,6 +6,13 @@ Todo lo que cambia en KOLAB se anota aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Cambiado
+
+- El README dice la versión y cuántas pruebas hay, sus capturas son las pantallas de hoy (también el
+  panel y Monitoreo) y el resumen de SpotBugs tiene los avisos de la versión 0.4.0.
+- `ARQUITECTURA.md` describe las carpetas por capa, la carga de ejemplos en `configuracion` y el
+  monitoreo y mantenimiento. Todavía hablaba de los paquetes por dominio.
+
 ## [0.4.0]
 
 ### Agregado

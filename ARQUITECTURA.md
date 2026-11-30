@@ -3,39 +3,39 @@
 Monolito de un solo repositorio: backend, vistas y estilos viven juntos y se despliegan como un
 `.jar`. Spring Boot 3.5 sobre Java 21, plantillas Thymeleaf, PostgreSQL.
 
-## Módulos
+## Carpetas
 
-Los paquetes van por dominio, no por capa. Cada uno lleva su entidad, su repositorio, su servicio
-y su controlador, así que para entender una funcionalidad se abre una sola carpeta.
+El código va por capas: una carpeta por capa, y cada clase en la capa que le toca. Así la arquitectura
+se ve en las carpetas.
 
     com.kolab
-    ├── config          seguridad y configuración
-    ├── usuario         cuenta, registro, ingreso y sesión
-    ├── perfil          perfil, reputación y lo que la persona sabe hacer
-    ├── categoria       catálogo de rubros y precios de referencia
-    ├── solicitud       lo que alguien necesita, con su precio
-    ├── oferta          la respuesta de quien sabe hacerlo
-    ├── servicio        el trato cerrado, su avance y su cierre
-    ├── mensaje         la conversación de cada oferta
-    ├── calificacion    la nota de cada parte al terminar
-    ├── inicio          portada e inicio del usuario
-    ├── reporte         indicadores de la plataforma y el resumen de cada persona
-    ├── desarrollo      datos de ejemplo y herramientas; solo con KOLAB_DESARROLLO=true
-    └── common          utilidades, fotos y excepciones propias
+    ├── controlador         un controlador por pantalla (la C de MVC)
+    ├── servicio            las interfaces de lo que hace la aplicación
+    │   ├── impl            sus implementaciones, con las reglas del negocio
+    │   └── excepcion       los errores del negocio
+    ├── dao                 repositorios de Spring Data JPA y lo que no es una tabla, como el archivo de log
+    ├── modelo
+    │   ├── entidad         las tablas como clases JPA y sus estados
+    │   └── dto             formularios y datos que llegan a las vistas
+    ├── seguridad           ingreso, permisos, bloqueo por intentos, sesión suspendida y bitácora
+    ├── configuracion       configuración web, tareas programadas y datos de ejemplo (solo en desarrollo)
+    └── util                piezas compartidas: fechas, fotos, Excel y código público
 
-Un paquete puede tener dos controladores cuando la misma entidad se usa desde dos lados. Pasa en
-`solicitud`: `SolicitudController` es el catálogo donde se explora y se oferta, y
-`MisSolicitudesController` es lo que hace el autor con las suyas.
+Una misma entidad puede tener dos controladores cuando se usa desde dos lados. Pasa con la solicitud:
+`SolicitudController` es el catálogo donde se explora y se oferta, y `MisSolicitudesController` es lo
+que hace el autor con las suyas.
 
 ## Capas
 
     Navegador
        │
-    Controlador      recibe la petición, arma el modelo, elige la vista. No toca el repositorio.
+    seguridad        Spring Security: sesión, permisos, CSRF y bloqueo por intentos.
        │
-    Servicio         las reglas del negocio. Interfaz e implementación separadas.
+    controlador      recibe la petición, arma el modelo, elige la vista. No toca el repositorio.
        │
-    Repositorio      Spring Data JPA. Es la capa DAO, no hay otra encima.
+    servicio         las reglas del negocio. El controlador conoce la interfaz; Spring le inyecta la
+       │             implementación de servicio/impl.
+    dao              Spring Data JPA. Es la capa DAO, no hay otra encima.
        │
     PostgreSQL
 
@@ -74,8 +74,9 @@ PostgreSQL levantado para compilar.
 Todas las pantallas leen y escriben en la base. Los JSON de `src/main/resources/ejemplos` no los
 lee ninguna pantalla: son la semilla con la que se llena una base vacía en una máquina de desarrollo.
 
-La carga está en el paquete `desarrollo` y pasa por los mismos servicios que usa la aplicación
-(registrar, publicar, ofertar, aceptar, cerrar y calificar), así los ejemplos cumplen las mismas
+La carga está en `configuracion` (`CargaDeEjemplos` y `CargaDeTratos`) y pasa por los mismos
+servicios que usa la aplicación (registrar, publicar, ofertar, aceptar, cerrar y calificar), así los
+ejemplos cumplen las mismas
 reglas que los datos reales. Los archivos se apuntan entre sí por correo, por nombre de categoría o
 por una clave propia, nunca por id.
 
@@ -83,7 +84,8 @@ Solo carga si la tabla `solicitud` está vacía: arrancar dos veces no duplica n
 cambio en los JSON se usa «reiniciar datos», que borra el esquema con el rol de migraciones, vuelve
 a migrar y carga de nuevo.
 
-Todo el paquete depende de `kolab.desarrollo`. Fuera de desarrollo sus rutas no existen.
+La carga y las herramientas (`HerramientasController`) dependen de `kolab.desarrollo`. Fuera de
+desarrollo no se cargan y sus rutas no existen.
 
 ## Fotos
 
@@ -94,10 +96,10 @@ falta el archivo se muestra el ícono de la categoría o las iniciales.
 
 ## Agregar una pantalla
 
-1. El registro de vista en el paquete del dominio: un `record` con lo que la pantalla muestra, no
-   la entidad.
-2. El método que lo arma, en el servicio del dominio.
-3. El método del controlador: `@GetMapping`, llena el modelo, devuelve el nombre de la plantilla.
+1. El registro de vista en `modelo/dto`: un `record` con lo que la pantalla muestra, no la entidad.
+2. El método que lo arma: en la interfaz de `servicio` y en su implementación de `servicio/impl`.
+3. El método del controlador, en `controlador`: `@GetMapping`, llena el modelo, devuelve el nombre de
+   la plantilla.
 4. La plantilla en `templates/<dominio>/`, con `layout :: base` y los fragmentos de
    `fragmentos/componentes.html`. El nombre del archivo dice qué pantalla es.
 5. Si la ruta es pública, agregarla a `SecurityConfig`. Si no, queda protegida sola.
@@ -140,6 +142,19 @@ permisos de `kolab_app` (ese rol no existe en Azure). En la PC de cada uno sigue
 
 Los logs se guardan en `/home/logs` porque el comando de inicio entra a `/home` antes de arrancar el
 jar, y `/home` es la única carpeta que App Service no borra al reiniciar.
+
+## Monitoreo y mantenimiento
+
+Logback escribe dos archivos: `logs/kolab.log` en texto y `logs/kolab.json`, una línea JSON por evento,
+con nivel y origen. La pantalla Historial del panel lee ese JSON (`ArchivoDeLog` en `dao`) y lo muestra
+con la hora de Lima. La pantalla Monitoreo junta lo que miden Actuator y Micrometer: peticiones,
+tiempos, errores, la base y el servidor.
+
+`TareasProgramadas`, en `configuracion`, corre cada hora con `@Scheduled` una revisión de salud: anota en
+el log las peticiones, la memoria, el disco y la base, y deja un WARN si algo pasa del 80 % o la base no
+responde. Las copias de la base las hace Azure cada día y se restauran desde el portal.
+
+## Correo
 
 El correo para recuperar la contraseña sale por la API de Brevo. En la App Web van
 `KOLAB_BREVO_CLAVE` (la clave de la API), `KOLAB_CORREO_REMITENTE` (el correo de la cuenta de Brevo) y
